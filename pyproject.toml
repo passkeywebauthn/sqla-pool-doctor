@@ -1,0 +1,61 @@
+[project]
+name = "sqla-pool-doctor"
+version = "0.1.0"
+description = "Diagnose SQLAlchemy 2.0 async connection-pool leaks, exhaustion, and slow checkouts."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "passkeywebauthn" }]
+keywords = [
+    "sqlalchemy",
+    "sqlalchemy-2",
+    "async",
+    "asyncio",
+    "connection-pool",
+    "database",
+    "monitoring",
+    "debugging",
+    "leak-detection",
+    "fastapi",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Database",
+    "Topic :: Software Development :: Debuggers",
+    "Topic :: System :: Monitoring",
+    "Framework :: AsyncIO",
+]
+dependencies = [
+    "sqlalchemy>=2.0",
+]
+
+[project.optional-dependencies]
+demo = ["aiosqlite>=0.19"]
+test = ["pytest>=8", "pytest-asyncio>=0.23", "aiosqlite>=0.19"]
+
+[project.urls]
+Homepage = "https://github.com/passkeywebauthn/sqla-pool-doctor"
+Documentation = "https://async-workflows.com"
+Issues = "https://github.com/passkeywebauthn/sqla-pool-doctor/issues"
+
+[project.scripts]
+sqla-pool-doctor = "sqla_pool_doctor._cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sqla_pool_doctor"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
