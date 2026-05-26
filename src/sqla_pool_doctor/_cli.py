@@ -38,7 +38,9 @@ def _run_demo(duration: float) -> int:
         import aiosqlite  # noqa: F401
     except ImportError:
         print(
-            "demo requires aiosqlite. Install with: pip install 'sqla-pool-doctor[demo]'",
+            "demo requires aiosqlite. Install with: "
+            'pip install "sqla-pool-doctor[demo] @ '
+            'git+https://github.com/async-workflows/sqla-pool-doctor.git"',
             file=sys.stderr,
         )
         return 2

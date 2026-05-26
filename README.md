@@ -28,8 +28,16 @@ WARNING sqla_pool_doctor: potential connection leak: held 12.3s (threshold 10.0s
 
 ## Install
 
+Not yet on PyPI — install directly from GitHub:
+
 ```bash
-pip install sqla-pool-doctor
+pip install git+https://github.com/async-workflows/sqla-pool-doctor.git
+```
+
+Pin to a specific commit or tag for reproducibility:
+
+```bash
+pip install "git+https://github.com/async-workflows/sqla-pool-doctor.git@main"
 ```
 
 ## Try the demo
@@ -38,7 +46,7 @@ The package ships with a self-contained demo that intentionally leaks a
 connection so you can see the output before integrating it:
 
 ```bash
-pip install 'sqla-pool-doctor[demo]'
+pip install "sqla-pool-doctor[demo] @ git+https://github.com/async-workflows/sqla-pool-doctor.git"
 sqla-pool-doctor demo
 ```
 
