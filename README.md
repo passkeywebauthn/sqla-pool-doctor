@@ -222,11 +222,11 @@ For deeper coverage of the underlying mechanics — pool sizing, overflow
 behaviour, leak patterns, and how to recover gracefully — see the companion
 guides on async engines and connection pooling:
 
-- [Configuring async engines and connection pools](https://async-workflows.com/async-engines-dialects-and-connection-pooling/configuring-async-engines-and-connection-pools/)
-- [Handling connection leaks and pool exhaustion](https://async-workflows.com/async-engines-dialects-and-connection-pooling/handling-connection-leaks-and-pool-exhaustion/)
-- [Configuring pool pre-ping to handle stale connections](https://async-workflows.com/async-engines-dialects-and-connection-pooling/handling-connection-leaks-and-pool-exhaustion/configuring-pool-pre-ping-to-handle-stale-connections/)
-- [Setting pool size and max overflow for AWS RDS](https://async-workflows.com/async-engines-dialects-and-connection-pooling/tuning-connection-pools-for-cloud-databases/setting-pool-size-and-max-overflow-for-aws-rds/)
-- [Choosing between asyncpg and psycopg async drivers](https://async-workflows.com/async-engines-dialects-and-connection-pooling/choosing-between-asyncpg-and-psycopg-async-drivers/)
+- [Configuring async engines and connection pools](https://www.async-workflows.com/async-engines-dialects-and-connection-pooling/configuring-async-engines-and-connection-pools/)
+- [Handling connection leaks and pool exhaustion](https://www.async-workflows.com/async-engines-dialects-and-connection-pooling/handling-connection-leaks-and-pool-exhaustion/)
+- [Configuring pool pre-ping to handle stale connections](https://www.async-workflows.com/async-engines-dialects-and-connection-pooling/handling-connection-leaks-and-pool-exhaustion/configuring-pool-pre-ping-to-handle-stale-connections/)
+- [Setting pool size and max overflow for AWS RDS](https://www.async-workflows.com/async-engines-dialects-and-connection-pooling/tuning-connection-pools-for-cloud-databases/setting-pool-size-and-max-overflow-for-aws-rds/)
+- [Choosing between asyncpg and psycopg async drivers](https://www.async-workflows.com/async-engines-dialects-and-connection-pooling/choosing-between-asyncpg-and-psycopg-async-drivers/)
 
 ## License
 

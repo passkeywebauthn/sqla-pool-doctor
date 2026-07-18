@@ -44,7 +44,7 @@ test = ["pytest>=8", "pytest-asyncio>=0.23", "aiosqlite>=0.19"]
 
 [project.urls]
 Homepage = "https://github.com/async-workflows/sqla-pool-doctor"
-Documentation = "https://async-workflows.com"
+Documentation = "https://www.async-workflows.com"
 Issues = "https://github.com/async-workflows/sqla-pool-doctor/issues"
 
 [project.scripts]
