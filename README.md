@@ -43,12 +43,24 @@ pip install "git+https://github.com/async-workflows/sqla-pool-doctor.git@main"
 ## Try the demo
 
 The package ships with a self-contained demo that intentionally leaks a
-connection so you can see the output before integrating it:
+connection, saturates the pool to capacity, and shows the resulting warnings so
+you can see the output before integrating it:
 
 ```bash
 pip install "sqla-pool-doctor[demo] @ git+https://github.com/async-workflows/sqla-pool-doctor.git"
 sqla-pool-doctor demo
 ```
+
+For a live-updating table of the pool snapshot, install the `[panel]` extra
+(which pulls in [rich](https://github.com/Textualize/rich)) and add `--panel`:
+
+```bash
+pip install "sqla-pool-doctor[demo,panel] @ git+https://github.com/async-workflows/sqla-pool-doctor.git"
+sqla-pool-doctor demo --panel
+```
+
+If `rich` is not installed, `--panel` degrades gracefully to the plain text
+output with a hint, so the demo always runs.
 
 ## Usage
 
@@ -76,17 +88,85 @@ monitor = attach(
 
 ### One-shot diagnosis
 
-If you don't want a background task, call `report()` whenever you want a
-snapshot — for example, from a `/healthz` endpoint:
+If you don't want a background task, call `report()` whenever you want a stats
+line and a leak scan logged on demand:
+
+```python
+monitor = attach(engine)
+monitor.report()  # logs one pool-stats line + any leak warnings
+```
+
+### Health endpoint with `snapshot()`
+
+`snapshot()` returns a JSON-serializable `PoolSnapshot` dataclass — perfect for
+a `/healthz` endpoint. It never logs; it just hands you the numbers:
 
 ```python
 monitor = attach(engine)
 
-@app.get("/_internal/pool")
+@app.get("/healthz/pool")
 def pool_status():
-    monitor.report()
-    return {"ok": True}
+    return monitor.snapshot().as_dict()
 ```
+
+The snapshot includes the live pool counters, the peak concurrent checkouts
+observed, running hold-time statistics, and the currently-outstanding checkouts
+with their age:
+
+```json
+{
+  "pool_size": 5,
+  "checked_out": 2,
+  "overflow": 0,
+  "checked_in": 3,
+  "capacity": 15,
+  "outstanding_tracked": 2,
+  "peak_checked_out": 6,
+  "exhausted": false,
+  "hold_time": {"count": 1240, "min": 0.001, "max": 4.12, "mean": 0.031, "p95": 0.12},
+  "outstanding": [
+    {"age_seconds": 3.4, "stack": "  File \"app/handlers.py\", line 47, ..."}
+  ]
+}
+```
+
+`capacity` is `size + max_overflow` when the pool reports it (e.g. `QueuePool`),
+otherwise `null`. Hold-time stats are in seconds and are updated on every
+checkin.
+
+### Pool-exhaustion warnings
+
+When `checked_out` reaches the pool's `capacity`, the monitor logs a single
+warning per exhaustion episode (it de-dupes and resets once the pool recovers),
+so a saturated pool won't flood your logs:
+
+```
+WARNING sqla_pool_doctor: pool exhausted: checked_out=15 reached capacity=15 (size + max_overflow); further checkouts will block
+```
+
+### Slow-checkout warnings
+
+A checkout held past `leak_threshold_seconds` is reported as a potential leak.
+The warning fires **immediately at checkin** for a connection that was held too
+long, as well as during the periodic poll loop for one that is still held — with
+no double-warning for the same checkout.
+
+### Alert callback with `on_leak`
+
+Pass `on_leak` to receive a callback (in addition to the log warning) whenever a
+leak is detected — wire it to your metrics, Sentry, or a pager:
+
+```python
+def alert(info: dict) -> None:
+    metrics.increment("db.pool.leak")
+    log.error("connection held %.1fs", info["held_seconds"])
+
+monitor = attach(engine, leak_threshold_seconds=10, on_leak=alert)
+```
+
+The callback receives a dict with `held_seconds`, `threshold_seconds`,
+`stack`, and `conn_id`. Callback exceptions are swallowed and logged, so a
+faulty callback can never break monitoring.
 
 ### FastAPI lifespan
 
@@ -109,11 +189,13 @@ app = FastAPI(lifespan=lifespan)
 
 ## What it tracks
 
-| Signal               | When you'll see it                                                |
-| -------------------- | ----------------------------------------------------------------- |
-| `pool stats`         | Every `poll_interval_seconds` once `start()` has been called.     |
-| `connection leak`    | A checkout has been held longer than `leak_threshold_seconds`.    |
-| Stack trace          | Captured at checkout time, so you can see exactly where it began. |
+| Signal               | When you'll see it                                                     |
+| -------------------- | ---------------------------------------------------------------------- |
+| `pool stats`         | Every `poll_interval_seconds` once `start()` has been called.          |
+| `connection leak`    | A checkout held longer than `leak_threshold_seconds` (at checkin too). |
+| `pool exhausted`     | `checked_out` reaches `capacity` — once per episode, de-duped.         |
+| Hold-time stats      | Recorded on every checkin; read them via `snapshot()`.                 |
+| Stack trace          | Captured at checkout time, so you can see exactly where it began.      |
 
 Stats come from the engine's own pool: `size()`, `checkedout()`, `overflow()`,
 `checkedin()` — whichever the pool implementation exposes.
@@ -138,11 +220,13 @@ fires, you see the *real* origin.
 
 For deeper coverage of the underlying mechanics — pool sizing, overflow
 behaviour, leak patterns, and how to recover gracefully — see the companion
-guides at **[async-workflows.com](https://async-workflows.com)**:
+guides on async engines and connection pooling:
 
-- [Configuring async engines and connection pools](https://async-workflows.com/async-engines-dialects-and-connection-pooling/configuring-async-engines-and-connection-pools)
-- [Handling connection leaks and pool exhaustion](https://async-workflows.com/async-engines-dialects-and-connection-pooling/handling-connection-leaks-and-pool-exhaustion)
-- [Choosing between asyncpg and psycopg async drivers](https://async-workflows.com/async-engines-dialects-and-connection-pooling/choosing-between-asyncpg-and-psycopg-async-drivers)
+- [Configuring async engines and connection pools](https://async-workflows.com/async-engines-dialects-and-connection-pooling/configuring-async-engines-and-connection-pools/)
+- [Handling connection leaks and pool exhaustion](https://async-workflows.com/async-engines-dialects-and-connection-pooling/handling-connection-leaks-and-pool-exhaustion/)
+- [Configuring pool pre-ping to handle stale connections](https://async-workflows.com/async-engines-dialects-and-connection-pooling/handling-connection-leaks-and-pool-exhaustion/configuring-pool-pre-ping-to-handle-stale-connections/)
+- [Setting pool size and max overflow for AWS RDS](https://async-workflows.com/async-engines-dialects-and-connection-pooling/tuning-connection-pools-for-cloud-databases/setting-pool-size-and-max-overflow-for-aws-rds/)
+- [Choosing between asyncpg and psycopg async drivers](https://async-workflows.com/async-engines-dialects-and-connection-pooling/choosing-between-asyncpg-and-psycopg-async-drivers/)
 
 ## License
 
